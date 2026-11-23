@@ -14,7 +14,10 @@ from droidasc.asc_client.apk.loader import (
     _inflate_dex_prefix,
     _parse_cd_dex_entries as _parse_entries,
 )
-from droidasc.asc_client.dex_container import iter_logical_dex_buffers
+from droidasc.asc_client.dex_container import (
+    is_dex041_container,
+    iter_logical_dex_buffers,
+)
 
 
 def _inflate_and_hit(
@@ -48,10 +51,17 @@ def _inflate_and_hit(
             return False, None, None
     else:
         prefix_data, complete = prefix
-        try:
-            prefix_hit = _defines_class(prefix_data, target_bytes)
-        except (IndexError, ValueError):
+        # A DEX 041 container concatenates logical DEX files, and only the
+        # first header describes the first member. Checking the whole buffer
+        # would miss every class defined by a later member, so the early
+        # negative below must not run for containers.
+        if is_dex041_container(prefix_data):
             prefix_hit = None
+        else:
+            try:
+                prefix_hit = _defines_class(prefix_data, target_bytes)
+            except (IndexError, ValueError):
+                prefix_hit = None
         if prefix_hit is False:
             return False, None, None
         if complete:

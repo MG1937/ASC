@@ -8,6 +8,7 @@ from unittest import mock
 import zipfile
 
 from dex_fixture import make_dex
+from test_listclass import make_dex041_container
 from droidasc.asc_client import apk_handler
 from droidasc.asc_client.apk import dex_reader, loader, worker
 
@@ -166,6 +167,28 @@ class FacadeTests(unittest.TestCase):
         self.assertFalse(hasattr(apk_handler, "_inflate_dex"))
         self.assertFalse(hasattr(apk_handler, "_parse_cd_dex_entries"))
         self.assertFalse(hasattr(apk_handler, "_findrefs_worker"))
+
+    def test_dex041_lookup_reaches_classes_after_the_first_member(self):
+        # The stored fast path sees the whole container as "complete", so it
+        # used to run the single-header class check on the concatenation and
+        # reject every class defined by a later logical member.
+        with tempfile.TemporaryDirectory() as directory:
+            apk = Path(directory) / "fixture.apk"
+            for compression in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                with self.subTest(compression=compression):
+                    with zipfile.ZipFile(apk, "w", compression=compression) as archive:
+                        archive.writestr("classes.dex", make_dex041_container())
+
+                    handler = apk_handler.ApkHandler(str(apk), max_workers=1)
+                    self.assertEqual(
+                        handler.get_class_dex("Lalpha/First;")[0],
+                        "classes.dex!classes1.dex",
+                    )
+                    self.assertEqual(
+                        handler.get_class_dex("Lbeta/Second;")[0],
+                        "classes.dex!classes2.dex",
+                    )
+                    self.assertIsNone(handler.get_class_dex("Lmissing/None;"))
 
     def test_single_dex_lookup_avoids_a_useless_thread_pool(self):
         with tempfile.TemporaryDirectory() as directory:
