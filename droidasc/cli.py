@@ -119,6 +119,7 @@ def _handle_disassemble(args):
         debug=args.debug,
         debuginfo=args.debuginfo,
         method_signature=args.method_signature,
+        show_offset=args.offset,
     )
     t_format_end = time.perf_counter()
     if args.debug:
@@ -370,6 +371,7 @@ examples:
   droidasc disassemble app.apk com.poc.Main --threads 16 --debug
   droidasc disassemble app.apk com.poc.Main --debuginfo
   droidasc disassemble app.apk com.poc.Main --method 'run(I)V'
+  droidasc disassemble app.apk com.poc.Main --offset
 """,
     )
     disassemble_parser.add_argument("--debug", action="store_true", help="Enable debug profiling output.")
@@ -382,6 +384,11 @@ examples:
         "--method",
         dest="method_signature",
         help="Render one exact method signature, e.g. run(I)V.",
+    )
+    disassemble_parser.add_argument(
+        "--offset",
+        action="store_true",
+        help="Prefix each instruction with its code-unit offset.",
     )
     disassemble_parser.add_argument("--threads", "--thread", type=int, default=8, help="Worker count.")
     disassemble_parser.add_argument(

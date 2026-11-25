@@ -36,6 +36,21 @@ class DisassemblerTests(unittest.TestCase):
         self.assertIn("const-string", output)
         self.assertIn("return-void", output)
 
+    def test_offset_flag_prefixes_instructions_with_code_units(self):
+        plain = disassemble_dex_bytes(make_dex(), method_signature="first()V")
+        self.assertNotIn("0000:", plain)
+
+        output = disassemble_dex_bytes(
+            make_dex(),
+            method_signature="first()V",
+            show_offset=True,
+        )
+        # get_instructions_idx() reports byte offsets and get_length() returns
+        # bytes, so code units are half the byte offset.
+        self.assertIn('    0000: const-string v0, "token"', output)
+        self.assertIn("    0002: return-void", output)
+        self.assertNotIn("0000: const-string v0, \"token\"\n    0004:", output)
+
     def test_method_filter_requires_exact_full_signature(self):
         output = disassemble_dex_bytes(
             make_dex(),

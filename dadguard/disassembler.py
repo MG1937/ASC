@@ -491,6 +491,7 @@ def _smali_instructions(
     method,
     debug: bool = False,
     debuginfo: bool = False,
+    show_offset: bool = False,
 ):
     instructions = list(method.get_instructions_idx())
     if not instructions:
@@ -540,7 +541,11 @@ def _smali_instructions(
             lines.append(
                 "    # {:08x}  {}".format(offset, instruction.disasm())
             )
-        lines.append("    {} {}".format(instruction.get_name(), output).rstrip())
+        lines.append(
+            "    {:04x}: {} {}".format(offset // 2, instruction.get_name(), output).rstrip()
+            if show_offset
+            else "    {} {}".format(instruction.get_name(), output).rstrip()
+        )
 
     end_offset = instructions[-1][0] + instructions[-1][1].get_length()
     regular_labels = [
@@ -590,6 +595,7 @@ def _format_method(
     annotation_data,
     debug: bool = False,
     debuginfo: bool = False,
+    show_offset: bool = False,
 ) -> list[str]:
     descriptor = _compact_descriptor(method.get_descriptor())
     lines = [
@@ -631,6 +637,7 @@ def _format_method(
                 method,
                 debug=debug,
                 debuginfo=debuginfo,
+                show_offset=show_offset,
             )
         )
     else:
@@ -650,6 +657,7 @@ def _format_class(
     debug: bool = False,
     debuginfo: bool = False,
     method_signature: str | None = None,
+    show_offset: bool = False,
 ) -> list[str]:
     lines = ["# CLASS: {}".format(cls.get_name())]
     flags = cls.get_access_flags_string()
@@ -697,6 +705,7 @@ def _format_class(
                     annotation_data,
                     debug=debug,
                     debuginfo=debuginfo,
+                    show_offset=show_offset,
                 )
             )
             lines.append("")
@@ -710,6 +719,7 @@ def format_dex_disassembly(
     debug: bool = False,
     debuginfo: bool = False,
     method_signature: str | None = None,
+    show_offset: bool = False,
 ) -> str:
     """Return smali-like output for a DEX, or offset disassembly for a range."""
     if offset < 0 or size < 0:
@@ -735,6 +745,7 @@ def format_dex_disassembly(
                     debug=debug,
                     debuginfo=debuginfo,
                     method_signature=method_signature,
+                    show_offset=show_offset,
                 )
             )
             lines.append("")
@@ -764,6 +775,7 @@ def disassemble_dex_bytes(
     debug: bool = False,
     debuginfo: bool = False,
     method_signature: str | None = None,
+    show_offset: bool = False,
 ) -> str:
     """Parse DEX bytes and return their textual disassembly."""
     return format_dex_disassembly(
@@ -773,6 +785,7 @@ def disassemble_dex_bytes(
         debug=debug,
         debuginfo=debuginfo,
         method_signature=method_signature,
+        show_offset=show_offset,
     )
 
 
@@ -784,6 +797,7 @@ def disassemble_dex_file(
     debug: bool = False,
     debuginfo: bool = False,
     method_signature: str | None = None,
+    show_offset: bool = False,
 ) -> str:
     """Read a DEX file and return its textual disassembly."""
     with open(dex_path, "rb") as fp:
@@ -795,4 +809,5 @@ def disassemble_dex_file(
             debug=debug,
             debuginfo=debuginfo,
             method_signature=method_signature,
+            show_offset=show_offset,
         )
