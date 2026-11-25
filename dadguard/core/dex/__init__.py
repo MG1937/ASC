@@ -5502,6 +5502,8 @@ class Instruction31c(Instruction):
 
     def get_output(self, idx: int = -1) -> str:
         kind = get_kind(self.cm, self.get_kind(), self.BBBBBBBB)
+        if self.get_kind() == Kind.STRING:
+            kind = '"{}"'.format(kind)
         return "v{}, {}".format(self.AA, kind)
 
     def get_operands(self, idx: int = -1) -> list[tuple[Operand, int]]:
